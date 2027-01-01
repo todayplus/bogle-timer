@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>보글타이머</title>
+<meta name="claude:search" content="주방용 한국어 타이머 웹앱. 계란·감자·고구마·옥수수·라면·만두·브로콜리·파스타를 고르면 익힘 정도에 맞는 시간이 정해지고, 삶는 방법과 라면 레시피가 함께 나온다. 여러 음식을 같은 시각에 끝내는 동시 완성, 내 레시피 저장, 음성 조작, 고도 보정, 다중 타이머, 인터벌(뽀모도로·타바타), 스톱워치도 있다. 노란 양은냄비 그림에서 음식이 익는 kitchen timer, egg timer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffc91f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--st:light-dark(#ffc91f,#3b2013);--bg:light-dark(#fff,#1c100b);--ink:light-dark(#2b150c,#ffeecb);--mut:light-dark(#6d5647,#c9ae93);--line:light-dark(#eadfce,#452b1e);--soft:light-dark(#fff3cf,#2c1a12);--red:light-dark(#d3231b,#e2392e);--chip:light-dark(#ffe07a,#55301d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Gothic A1","Noto Sans KR",sans-serif;overflow-x:clip;padding-bottom:84px;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,.big,.num{font-family:"Black Han Sans","Gothic A1",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h2{font-size:25px}h3{font-size:19px}p{margin:0}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-height:44px;border-radius:12px;background:var(--soft);padding:0 14px;font-weight:600;touch-action:manipulation}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.go{background:var(--red);color:#fff;font-size:20px;font-weight:800;min-height:58px;border-radius:16px;flex:1}
+.w{max-width:1100px;margin:auto;padding-inline:16px}.row{display:flex;gap:8px;align-items:center}.wrap{flex-wrap:wrap}.grow{flex:1}
+.num{font-variant-numeric:tabular-nums}.mut{color:var(--mut);font-size:14px}a{color:inherit}
+.hs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:4px 16px}.hs>*{flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--st)}header .row{min-height:56px}header h1{font-size:25px;flex:1}header button{background:none;padding:0 10px}
+#strip{background:var(--st)}#strip button{background:var(--ink);color:var(--bg);display:flex;gap:8px;align-items:center;border-radius:22px}#strip .num{font-size:19px}
+#stage{background:var(--st);padding-bottom:22px}
+.fd{background:none;padding:4px 2px;width:68px;font-size:14px;line-height:1.3}.fd svg{width:52px;height:52px;display:block;margin:auto;border-radius:50%;background:var(--chip)}
+.fd[aria-pressed=true]{font-weight:800}.fd[aria-pressed=true] svg{outline:3px solid var(--red)}
+#pot{display:block;width:100%;max-width:400px;margin:0 auto;height:clamp(190px,31vh,260px)}
+.time{font-size:clamp(68px,21vw,104px);text-align:center;line-height:.95}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px}.seg button,.ch{background:var(--chip);line-height:1.25;padding:7px 8px}
+[aria-pressed=true].ch,.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bar{height:14px;border-radius:7px;background:var(--chip);position:relative;margin:10px 0 6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red);border-radius:7px}
+.bar b{position:absolute;top:0;width:4px;height:100%;background:var(--ink)}
+.bub{animation:up 1.5s infinite ease-in}.stm{animation:st 2.4s infinite ease-in-out}.flm{animation:fl .5s infinite alternate;transform-origin:50% 100%;transform-box:fill-box}
+@keyframes up{0%{transform:translateY(0);opacity:0}25%{opacity:.9}100%{transform:translateY(-92px);opacity:0}}@keyframes st{50%{transform:translate(5px,-8px);opacity:.25}}@keyframes fl{to{transform:scaleY(.72)}}
+</style>
+<header><div class="w row"><h1>보글타이머</h1><button id="inst" data-a="install" hidden>앱 설치</button><button id="mic" data-a="mic" aria-label="음성으로 조작" hidden><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="2" width="8" height="13" rx="4"/><path d="M5 12a8 8 0 0 0 16 0M13 20v4"/></svg></button><button data-a="settings" aria-label="설정"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 7h10M19 7h4M3 19h4M13 19h10"/><circle cx="16" cy="7" r="3"/><circle cx="10" cy="19" r="3"/></svg></button></div></header>
+<div id="strip"><div class="w hs" id="strips" style="margin-inline:auto"></div></div>
+<style>
+main section{padding-block:24px}.steps{list-style:none;margin:14px 0 0;padding:0;counter-reset:s}.steps li{counter-increment:s;padding:10px 0 10px 46px;position:relative;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:32px;height:32px;border-radius:50%;background:var(--st);font:20px/32px "Black Han Sans",sans-serif;text-align:center}
+.note{background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:14px}
+details{border-bottom:1px solid var(--line)}summary{min-height:56px;display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-weight:800}summary::-webkit-details-marker{display:none}summary span:first-child{flex:1}summary::after{content:"";width:9px;height:9px;border:solid var(--mut);border-width:0 3px 3px 0;transform:rotate(45deg);margin:0 6px 4px}details[open] summary::after{transform:rotate(225deg);margin-bottom:-6px}
+.fact{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.fact>div{background:var(--soft);border-radius:14px;padding:12px 14px}.fact .num{font-size:29px}
+.card{border:2px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:10px}.card .num{font-size:42px}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:420px;margin:12px auto}.kp button{background:var(--chip);font:28px/1 "Black Han Sans",sans-serif;min-height:54px}
+input[type=text],input[type=number],input[type=time],select{font:inherit;color:inherit;width:100%;min-height:50px;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:0 14px;font-size:16px}
+.li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}.li .num{font-size:21px}
+.stp{display:flex;align-items:center;gap:8px;padding:8px 0}.stp button{width:50px;font-size:24px;background:var(--chip);padding:0}.stp .num{font-size:25px;width:104px;text-align:center}
+.tl{height:26px;border-radius:8px;background:var(--chip);position:relative;margin:8px 0 2px;overflow:hidden}.tl i{position:absolute;top:0;bottom:0;right:0;background:var(--red);border-radius:8px}.tl em{position:absolute;top:0;bottom:0;right:0;background:var(--ink)}.est{display:grid;grid-template-columns:1fr auto 1fr auto 64px;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.est button{padding:0;min-height:50px}.est input[type=text]{grid-column:1/-1}#mic.on{background:var(--red);color:#fff}
+.cols{display:grid}.cols section+section{padding-top:4px}@media(min-width:860px){.cols{grid-template-columns:1fr 1fr;gap:48px}.cols section+section{padding-top:24px}}
+</style>
+<main id="m"></main>
+<style>
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}nav div{display:grid;grid-template-columns:repeat(5,1fr);max-width:560px;margin:auto}nav button{background:none;min-height:64px;padding:4px;font-size:14px;color:var(--mut);border-radius:0}nav svg{display:block;margin:0 auto 1px}nav [aria-current=page]{color:var(--red);font-weight:800}
+dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);padding:22px;width:min(440px,calc(100vw - 32px));max-height:88vh;overflow:auto}dialog::backdrop{background:#1c100bcc}
+#ring{background:var(--st);text-align:center}#ring h2{font-size:38px;margin:4px 0 8px}#ring svg{height:150px;width:100%}#ring button{width:100%;margin-top:8px}
+.tg{display:flex;align-items:center;gap:12px;min-height:58px;border-bottom:1px solid var(--line)}.tg span{flex:1;line-height:1.35}.tg input[type=checkbox]{appearance:none;width:52px;height:30px;border-radius:15px;background:var(--line);position:relative;margin:0;flex:none}.tg input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}.tg input[type=checkbox]:checked{background:var(--red)}.tg input[type=checkbox]:checked::after{left:25px}input[type=range]{accent-color:var(--red);width:130px;height:44px}
+#toast{position:fixed;left:16px;right:16px;top:12px;max-width:520px;margin:auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 18px;font-weight:800;z-index:20;transform:translateY(-160%);transition:transform .25s}#toast.on{transform:none}
+</style>
+<nav><div id="nav"></div></nav>
+<div id="toast" role="status"></div>
+<dialog id="ring" aria-label="타이머 종료"></dialog><dialog id="set" aria-label="설정"></dialog><dialog id="ed" aria-label="레시피 편집"></dialog>
+<script>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+/* ---------- 자료: 시간은 초 단위, cue.l = 남은 초 ---------- */
+const F={
+egg:{n:'계란',from:'팔팔 끓는 물에 계란을 넣는 순간 시작',o:[['흐르는 반숙',360,'가운데가 주르륵. 라면·비빔밥 위에'],['촉촉 반숙',450,'말랑하고 촉촉. 계란장·샐러드에'],['거의 완숙',570,'가운데만 살짝 촉촉. 도시락 반찬에'],['완숙',720,'노른자까지 단단. 아이 간식에']],
+ next:['찬물에 식히기',300],
+ s:['냄비에 계란이 잠길 만큼 물을 붓고 팔팔 끓입니다.','불을 중불로 낮추고 국자로 계란을 살살 넣습니다. 넣는 순간 타이머를 시작하세요.','처음 1분은 한 방향으로 굴려 주면 노른자가 가운데에 자리 잡습니다.','시간이 되면 바로 찬물에 담가 남은 열을 멈춥니다. 껍질도 잘 벗겨집니다.'],
+ t:['큰 계란이거나 여러 개를 한꺼번에 삶으면 1~2분 더 둡니다.','찬물부터 삶으면 물이 끓기 시작한 때부터 1~2분 짧게 잡습니다.'],
+ safe:'식약처는 중심온도 75℃에서 1분 이상, 노른자까지 단단하게 익혀 먹도록 권합니다. 영유아·임신부·어르신은 완숙을 고르세요.'},
+ramen:{n:'라면',from:'물이 끓고 면을 넣는 순간 시작',o:[['신라면',270,'얼큰한 소고기 국물',550,1],['진라면',240,'건더기스프는 물이 끓기 전에',500,1],['안성탕면',270,'구수한 된장 국물',550,1],['너구리',300,'굵은 면이라 조금 길게',550,1],['짜파게티',300,'물 8스푼만 남기고 비비기',600,0],['불닭',300,'물 8스푼만 남기고 30초 볶기',600,0],['비빔면',180,'찬물에 헹궈 물기 빼기',600,0]],
+ t:['물은 눈대중보다 계량컵. 소주 한 잔 차이로도 맛이 달라집니다.','면을 집게로 들었다 놓으며 공기를 쐬면 더 쫄깃합니다.'],safe:'제품이 개편되면 조리법이 바뀔 수 있으니 봉지 뒷면 표기를 먼저 따르세요.'},
+spot:{n:'고구마',from:'찜기에 김이 오르고 고구마를 올린 순간 시작',o:[['작은 것',1200,'찌기 15~20분'],['중간 것',1800,'찌기 20~30분'],['큰 것',2700,'찌기 40~50분'],['물에 삶기',1200,'중간 크기 15~20분. 으깨는 요리에']],
+ cue:s=>s>1200?[{l:s-1200,m:'가장 두꺼운 곳을 꼬치로 찔러 보세요'}]:[],
+ s:['솔로 흙을 씻어 내고 비슷한 크기끼리 모읍니다. 껍질은 그대로 둡니다.','찜기에 물을 붓고 김이 오를 때까지 센 불로 끓입니다.','고구마를 겹치지 않게 올리고 뚜껑을 덮어 중불로 찝니다.','꼬치가 쑥 들어가면 불을 끄고 한 김 식힙니다.'],
+ t:['호박고구마·꿀고구마는 수분이 많아 밤고구마보다 조금 일찍 익습니다.','남은 것은 2시간 안에 냉장하고, 오래 두려면 하나씩 싸서 냉동합니다.']},
+pot:{n:'감자',from:'물이 끓어올라 중불로 줄인 순간 시작',o:[['작은 것',1200,'삶기 약 20분'],['중간 것',1500,'삶기 20~25분'],['큰 것',1800,'삶기 약 30분'],['찜기에 찌기',1800,'계란만 한 크기, 중불 30분']],
+ cue:s=>s>1200?[{l:s-1200,m:'젓가락으로 감자를 찔러 보세요'}]:[],next:['약불로 물기 날리기',60],
+ s:['비슷한 크기로 골라 깨끗이 씻습니다. 껍질은 취향대로.','감자 6개 기준 물 800ml에 굵은소금 0.6큰술, 설탕 1큰술을 녹여 붓습니다.','센 불로 끓이다 끓어오르면 뚜껑을 덮고 중불로 줄입니다. 이때 타이머를 시작하세요.','젓가락이 부드럽게 들어가면 물을 따라 내고, 약불에서 1분쯤 굴려 포슬한 분을 냅니다.'],
+ t:['물에 담가 삶는 대신 찌면 단맛이 덜 빠집니다.','크기가 섞였으면 큰 것부터 넣고 작은 것을 나중에 넣습니다.'],safe:'싹이 났거나 초록빛이 도는 부분은 솔라닌이 있을 수 있으니 넉넉히 도려내고, 많이 퍼졌으면 버리세요.'},
+corn:{n:'옥수수',from:'물이 끓어 중불로 줄인 순간 시작',o:[['찰옥수수',2400,'냄비 삶기 30~40분',0,600],['흑찰옥수수',3000,'알이 단단해 약 50분',0,600],['초당옥수수',900,'삶지 말고 찜기에 10~15분',0,300],['압력솥',900,'찰옥수수, 추가 돌면 중불 15분',0,300],['전자레인지',240,'초당옥수수 1개 3~4분',0,0]],
+ cue:s=>s>=2400?[{l:s/2,m:'옥수수 위아래 자리를 바꿔 주세요'}]:[],
+ s:['속껍질을 한두 겹 남기고 벗깁니다. 수분을 지켜 더 촉촉합니다.','찰옥수수 5~6개에 물 1.5L, 꽃소금 1큰술, 뉴슈가 0.7큰술을 넣습니다. 뉴슈가가 없으면 설탕으로 대신합니다.','씻은 옥수수수염을 함께 넣으면 구수한 향이 더해집니다.','뚜껑을 덮고 센 불로 끓이다 끓으면 중불로 줄여 삶습니다.','불을 끄고 바로 꺼내지 말고 뜸을 들입니다.'],
+ t:['초당옥수수는 물에 삶으면 단맛이 빠집니다. 김이 오른 찜기나 전자레인지를 쓰세요.','산 날 바로 삶는 것이 가장 답니다. 남으면 식혀서 냉동합니다.']},
+mandu:{n:'만두',from:'찜기에 김이 오르고 만두를 올린 순간 시작',o:[['냉장 만두',420,'김 오른 뒤 6~8분'],['냉동 만두',660,'김 오른 뒤 10~12분']],
+ s:['찜기에 물을 붓고 김이 오를 때까지 끓입니다.','젖은 면포나 종이 포일을 깔고 서로 붙지 않게 올립니다.','뚜껑을 덮고 찝니다. 중간에 열지 마세요.','불을 끄고 1분쯤 두었다 꺼내면 피가 덜 찢어집니다.'],t:['왕만두처럼 크면 2~3분 더 찌고 속까지 뜨거운지 확인합니다.']},
+broc:{n:'브로콜리',from:'끓는 소금물에 넣는 순간 시작',o:[['아삭',120,'씹는 맛이 살아 있게'],['적당',180,'가장 무난한 식감'],['부드럽게',210,'아이도 먹기 쉽게']],next:['찬물에 헹구기',60],
+ s:['한입 크기로 나눠 송이 쪽을 물에 담가 씻습니다.','물이 팔팔 끓으면 소금을 조금 넣습니다.','단단한 줄기를 먼저, 송이를 이어서 넣습니다.','건져서 찬물에 헹구고 물기를 뺍니다.'],t:['30초 차이로 식감이 달라집니다. 작은 송이는 조금 일찍 건지세요.']},
+pasta:{n:'파스타',from:'끓는 소금물에 면을 넣는 순간 시작',o:[['알덴테',420,'소스에 더 볶을 때'],['보통',480,'바로 비벼 먹을 때'],['푹 익힘',540,'부드러운 면이 좋을 때']],cue:()=>[{l:60,m:'면수를 한 컵 떠 두세요'}],
+ s:['1인분에 물 1L, 소금 10g을 넣고 팔팔 끓입니다.','면을 부채꼴로 펴 넣고 처음 1분은 저어 줍니다.','끝나기 전에 면수를 한 컵 떠 둡니다.','면을 바로 소스로 옮겨 면수로 농도를 맞춥니다.'],t:['일반 스파게티 두께 기준입니다. 소스에 볶을 거라면 봉지 시간보다 1분 짧게 삶으세요.']}};
+const TOP=[['계란',60,'계란을 넣어 주세요'],['대파',30,'대파를 넣어 주세요'],['떡',150,'불린 떡을 넣어 주세요'],['만두',240,'만두를 넣어 주세요'],['치즈',10,'불 끄고 치즈를 올리세요']];
+const R=[
+{n:'계란 파라면',sec:270,w:'550ml',i:'라면 1, 계란 1, 대파 한 줌',cue:[[60,'계란을 넣어 주세요'],[30,'대파를 넣어 주세요']],s:['끓는 물에 면과 스프를 모두 넣습니다.','1분 남았을 때 계란을 가장자리로 돌려 붓고 젓지 않습니다.','30초 남았을 때 대파를 넣습니다.']},
+{n:'볶음김치라면',sec:150,w:'540ml',i:'라면 1, 배추김치 두 줄기, 참기름 1큰술, 계란 1',cue:[],next:['뚜껑 덮고 잔열로 익히기',30],s:['냄비에 참기름을 두르고 썬 김치를 3~4분 볶습니다.','물을 붓고 끓으면 스프를 넣습니다.','면과 계란을 넣고 타이머를 시작합니다.','불을 끄고 30초 뜸 들인 뒤 후추를 뿌립니다.']},
+{n:'순두부라면',sec:270,w:'450ml',i:'라면 1, 순두부 반 봉, 대파, 고춧가루 반 큰술, 식용유 1큰술',cue:[[60,'순두부를 넣어 주세요']],s:['약불에서 대파와 고춧가루를 기름에 살짝 볶습니다.','스프를 넣어 잠깐 섞고 물을 붓습니다. 순두부에서 물이 나오니 적게 잡습니다.','끓으면 면을 넣고 타이머를 시작합니다.','1분 남았을 때 순두부를 크게 떠 넣습니다.']},
+{n:'짜파구리',sec:300,w:'1L',i:'짜파게티 1, 너구리 1, 기호에 따라 소고기',cue:[[60,'곧 물을 따라 낼 준비를 하세요']],next:['소스 넣고 볶기',60],s:['물이 끓으면 두 가지 면과 건더기를 함께 넣습니다.','5분 뒤 국자 두 번 분량의 면수만 남기고 따라 냅니다.','짜장스프는 전부, 너구리스프는 반만 넣고 1분 볶습니다.','구운 소고기를 얹고 조미유를 두릅니다.']},
+{n:'콘치즈 불닭',sec:300,w:'600ml',i:'불닭볶음면 1, 옥수수 3큰술, 모차렐라 한 줌, 마요네즈 1큰술, 설탕 약간',cue:[],next:['전자레인지 돌리기',90],s:['면을 5분 삶고 면수를 8스푼만 남깁니다.','액상스프를 넣고 비빕니다.','옥수수·치즈·마요네즈·설탕을 섞어 위에 얹습니다.','전자레인지에 1분 30초 돌립니다.']},
+{n:'어묵라면',sec:300,w:'700ml',i:'라면 1, 어묵꼬치 2, 대파',cue:[[240,'어묵을 넣어 주세요']],s:['물을 평소보다 넉넉히 끓여 면과 스프를 넣습니다.','1분 뒤 어묵꼬치를 넣고 4분 더 끓입니다.','대파를 올려 마무리합니다.']},
+{n:'냉물비빔면',sec:180,w:'600ml',i:'비빔면 1, 냉면육수 1봉, 청양고추, 오이',cue:[],next:['찬물에 헹구기',60],s:['냉면육수를 냉동실에 미리 넣어 둡니다.','면을 3분 삶아 찬물에 두세 번 헹굽니다.','물기를 꼭 빼고 육수와 비빔소스를 붓습니다.','다진 고추와 오이를 올립니다.']}];
+const SRC=[['식약처 권고·계란 시간','https://braindetox.kr/posts/boiled_egg_time_soft_hard_food_safety.html'],['계란 삶는 시간표','https://www.yugacrew.com/crewletter/egg-boiling-time'],['고구마 찌는 시간','https://brunch.co.kr/@wikitree/8048'],['감자 삶기','https://www.10000recipe.com/recipe/7006755'],['찰옥수수 삶기','https://www.10000recipe.com/recipe/7080295'],['초당옥수수 찌기','https://www.10000recipe.com/recipe/7058106'],['라면 물 양·시간','https://news.tf.co.kr/read/economy/2173937.htm'],['라면 개수별 물 양','https://www.insight.co.kr/news/475567'],['너구리 조리법','https://www.costco.co.kr/Foods/p/612003'],['짜파게티 조리법','https://www.10000recipe.com/recipe/7031687'],['콘치즈 불닭','https://www.harpersbazaar.co.kr/article/62328'],['고도와 끓는점(미국 농무부)','https://www.fsis.usda.gov/es/node/3340'],['고도별 조리 시간(애리조나대)','https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1939-2021.pdf'],['브로콜리 데치기','https://lady.khan.co.kr/cooking/article/202606181730001']];
+/* ---------- 상태 ---------- */
+const KEY='bogle1',D={tab:'cook',food:'egg',opt:{egg:1},adj:{},bags:1,tops:[0],kp:'',nm:'',timers:[],saved:[{n:'컵라면',s:180},{n:'양치',s:180},{n:'낮잠',s:1200}],log:[],iv:{w:1500,r:300,c:4},sw:{on:0,acc:0,st:0,laps:[]},alt:0,rec:[],ed:null,sync:{it:[{f:'spot',k:1},{f:'egg',k:3}],at:''},set:{mic:false,snd:'bell',vol:70,vib:true,voice:true,wake:true,bg:true,noti:false}};
+let S=structuredClone(D);try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');S={...S,...o,set:{...D.set,...o.set}}}catch{}
+if(F[location.hash.slice(1)]){S.food=location.hash.slice(1);S.tab='cook'}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const fmt=s=>{s=Math.max(0,Math.ceil(s));const h=s/3600|0,m=(s%3600)/60|0,x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const say=s=>{const h=s/3600|0,m=(s%3600)/60|0,x=Math.round(s%60);return [h&&h+'시간',m&&m+'분',x&&x+'초'].filter(Boolean).join(' ')||'0초'};
+const NA=window.BogleNative;
+const left=t=>t.state==='pause'?t.left:(t.end-Date.now())/1000;
+const wait=t=>t.wait&&left(t)>t.total+.2,shown=t=>wait(t)?left(t)-t.total:left(t);
+/* ---------- 그림 ---------- */
+const mix=(a,b,p)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-p)+parseInt(b.substr(i,2),16)*p).toString(16).padStart(2,'0')).join(''),cl=x=>Math.min(1,Math.max(0,x));
+const eggArt=s=>{const w=cl(s/300),y=cl((s-330)/390);return `<ellipse rx="33" ry="42" fill="#d99a63"/><ellipse rx="30" ry="39" fill="${mix('#f4e6b8','#ffffff',w)}"/><path d="M-22 18A30 39 0 0 0 26 20 33 33 0 0 1-22 18" fill="#00000012"/><circle cy="7" r="18" fill="${mix('#ff9a1a','#ffd95e',y)}"/><circle cy="7" r="${(14*(1-y)).toFixed(1)}" fill="#ff7a00"/><ellipse cx="-7" cy="0" rx="5" ry="3" fill="#ffffffaa"/>`};
+const A={egg:eggArt,
+my:()=>`<path d="M-28-36H26q6 0 6 6V32q0 6-6 6H-28Z" fill="#d3231b"/><path d="M-22-30H26V32H-22Z" fill="#fff6dc"/><path d="M-14-16H18M-14-4H18M-14 8H8M-14 20H14" stroke="#b57f31" stroke-width="4" stroke-linecap="round"/><path d="M-34-24H-22M-34 0H-22M-34 24H-22" stroke="#8a5a1e" stroke-width="5" stroke-linecap="round"/>`,
+pot:()=>`<path d="M-36 4C-40-22-16-36 8-32 32-29 42-8 37 12 32 32 8 36-10 32-25 29-34 20-36 4Z" fill="#d9a650"/><path d="M37 12C32 32 8 36-10 32-25 29-34 20-36 4-20 26 20 26 37 12Z" fill="#b57f31"/><g fill="#8a5a1e"><ellipse cx="-14" cy="-10" rx="4" ry="2"/><ellipse cx="12" cy="-16" rx="3" ry="2"/><ellipse cx="18" cy="4" rx="4" ry="2"/><ellipse cx="-8" cy="12" rx="3" ry="2"/></g>`,
+spot:()=>`<path d="M-44 8C-34-20-4-30 20-24 34-20 42-10 46-4 36 16 14 28-10 26-26 24-36 16-44 8Z" fill="#a33a5a"/><path d="M46-4C36 16 14 28-10 26-26 24-36 16-44 8-16 18 20 14 46-4Z" fill="#7d2444"/><path d="M8-25C26-24 40-14 46-4 36 10 24 18 12 22-2 8-2-12 8-25Z" fill="#ffc23d"/><path d="M14-14Q24-10 30-3M12 2Q20 4 24 7" stroke="#e59a1c" stroke-width="2.5" fill="none"/>`,
+corn:()=>`<g transform="rotate(-24)"><path d="M-46 0C-40-20 10-24 40-6 44-2 44 2 40 6 10 24-40 20-46 0Z" fill="#ffd23f"/><path d="M-46 0C-40 20 10 24 40 6 10 12-30 12-46 0Z" fill="#e7a91d"/><path d="M-30-14V14M-20-16V16M-10-17V17M0-16V16M10-15V15M20-12V12M30-9V9M-42-6H38M-42 5H38" stroke="#c98a12" stroke-width="1.6"/><path d="M-48 0C-40-26-14-28 2-20-14-16-28-8-48 0ZM-48 0C-40 26-14 28 2 20-14 16-28 8-48 0Z" fill="#6fa63a"/></g>`,
+ramen:()=>`<g fill="none" stroke-linecap="round" stroke-width="5">${[-24,-14,-4,6,16,26].map((y,i)=>`<path d="M-40 ${y}q7-9 14 0t14 0 14 0 14 0 14 0" stroke="${i%2?'#ffe08a':'#f6c650'}"/>`).join('')}</g><ellipse cx="18" cy="-10" rx="15" ry="11" fill="#fff"/><circle cx="18" cy="-10" r="6.5" fill="#ff9a1a"/><g fill="#5f9e3a"><circle cx="-20" cy="-12" r="5"/><circle cx="-10" cy="16" r="5"/></g><g fill="#c9e59b"><circle cx="-20" cy="-12" r="2"/><circle cx="-10" cy="16" r="2"/></g>`,
+mandu:()=>`<path d="M-42 20C-40-16-18-30 0-30S40-16 42 20C20 28-20 28-42 20Z" fill="#fff4dc"/><path d="M42 20C20 28-20 28-42 20-22 16 22 16 42 20Z" fill="#e0c79c"/><path d="M-36-2q6-10 12-8t12-11 12 0 12 0 12 11 10 8" fill="none" stroke="#cfae78" stroke-width="3.5" stroke-linecap="round"/>`,
+broc:()=>`<path d="M-9 0 -12 34H12L9 0Z" fill="#a9cf6a"/><path d="M0 0 12 34H3Z" fill="#82ad48"/><g fill="#3f8a36"><circle cx="-22" cy="-4" r="17"/><circle cx="22" cy="-4" r="17"/><circle cy="-18" r="20"/></g><g fill="#63ad4a"><circle cx="-26" cy="-9" r="7"/><circle cx="-6" cy="-25" r="8"/><circle cx="17" cy="-10" r="7"/></g>`,
+pasta:()=>`<g fill="none" stroke="#f2c55c" stroke-width="4.5" stroke-linecap="round"><path d="M-38 8C-30-26 30-26 38 8M-30 14C-22-14 22-14 30 14M-20 18C-14-4 14-4 20 18M-40 14C-10 34 16 32 40 12"/></g><path d="M-4-22q10-14 20-10-4 14-20 10" fill="#4c9440"/><circle cx="-14" cy="6" r="8" fill="#d3372b"/><circle cx="12" cy="10" r="7" fill="#d3372b"/>`};
+const ico=f=>`<svg viewBox="-50 -50 100 100" aria-hidden="true">${A[f](450)}</svg>`;
+const potArt=(f,sec,run)=>{const soup=f==='ramen',steam=['spot','mandu'].includes(f),pos=f==='egg'?[[180,140,1.12]]:soup?[[180,139,1.45]]:f==='corn'?[[146,140,1],[220,146,1]]:[[118,148,.85],[242,148,.85],[180,136,1]];
+return `<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="${run?.75:.4}">${[130,180,230].map((x,i)=>`<path class="${run?'stm':''}" style="animation-delay:${-i*.7}s" d="M${x} 50q-10-10 0-20t0-20"/>`).join('')}</g>
+${run?`<g>${[110,145,180,215,250].map((x,i)=>`<g class="flm" style="animation-delay:${-i*.17}s"><path d="M${x-15} 246q-6-20 15-38 21 18 15 38Z" fill="#e2392e"/><path d="M${x-7} 246q-3-11 7-20 10 9 7 20Z" fill="#ffd23f"/></g>`).join('')}</g>`:''}
+<path d="M64 92H28q-10 0-10 11t10 11H64M296 92h36q10 0 10 11t-10 11H296" fill="none" stroke="#b8790d" stroke-width="10"/>
+<path d="M54 66H306V172Q306 216 262 216H98Q54 216 54 172Z" fill="#e6a313"/><path d="M262 216H98Q54 216 54 172V160Q60 198 104 200H256Q300 198 306 160V172Q306 216 262 216Z" fill="#b8790d"/>
+<path d="M70 76H290V168Q290 200 258 200H102Q70 200 70 168Z" fill="#fff6dc"/><path d="M70 ${steam?182:92}H290V168Q290 200 258 200H102Q70 200 70 168Z" fill="${soup?'#e2562a':'#9fd9ea'}"/>${steam?'<path d="M72 180H288" stroke="#8c6a3a" stroke-width="6" stroke-dasharray="14 5"/>':`<path d="M70 92q14-7 28 0t28 0 27 0 27 0 27 0 28 0 27 0 28 0v8H70Z" fill="${soup?'#f07a3a':'#c8ecf5'}"/>`}
+${run&&!steam?[92,126,160,200,236,268].map((x,i)=>`<circle class="bub" style="animation-delay:${-i*.37}s" cx="${x}" cy="190" r="${4+i%3*2}" fill="#ffffffcc"/>`).join(''):''}
+<g id="fa">${pos.map(([x,y,k])=>`<g transform="translate(${x} ${y}) scale(${k})">${A[f](sec)}</g>`).join('')}</g>
+<rect x="44" y="58" width="272" height="15" rx="7.5" fill="#ffdc6b"/><path d="M52 62H200" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M78 88V160" stroke="#ffffff99" stroke-width="6" stroke-linecap="round"/>`};
+/* ---------- 소리·진동·음성·화면 유지 ---------- */
+let ac,keep,wl,ringInt;
+const unlock=()=>{try{ac??=new(window.AudioContext||webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch{}};
+const tone=(f,at,d,type='sine',g=1)=>{if(!ac||!S.set.vol)return;const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.value=f;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(Math.max(.001,S.set.vol/100*.6*g),t+.015);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+d+.05)};
+const SND={bell:['종소리',()=>[880,1318,1760].forEach((f,i)=>tone(f,i*.18,.9))],beep:['삐삐삐',()=>[0,.18,.36].forEach(a=>tone(1900,a,.11,'square',.5))],bogle:['보글보글',()=>[0,.13,.26,.39,.52].forEach((a,i)=>tone(320+i%3*170,a,.12,'triangle',1.3))]};
+const hush=()=>NA&&document.hidden;let quietUntil=0;const ding=()=>{if(!hush())SND[S.set.snd][1]()};
+const buzz=p=>{if(S.set.vib&&!hush())try{navigator.vibrate?.(p)}catch{}};
+const speak=x=>{if(!S.set.voice||!S.set.vol||hush())return;quietUntil=Date.now()+x.length*190+500;if(NA)return NA.speak(x,S.set.vol);if(window.speechSynthesis)try{const u=new SpeechSynthesisUtterance(x);u.lang='ko-KR';u.volume=S.set.vol/100;speechSynthesis.speak(u)}catch{}};
+const notify=(a,b)=>{if(S.set.noti&&document.hidden&&window.Notification?.permission==='granted')navigator.serviceWorker?.ready.then(r=>r.showNotification(a,{body:b,tag:'bogle',renotify:true,requireInteraction:true,vibrate:[500,200,500,200,500],icon:'icon-192.png'})).catch(()=>{})};
+/* 아주 작은 소리를 재생해 화면이 꺼져도 브라우저가 앱을 멈추지 않게 한다 */
+const quiet=()=>{const n=8000*6,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,i%160<80?128:129);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))};
+const events=()=>{const o=[];for(const t of S.timers){if(t.state!=='run')continue;for(const c of t.cue)if(!c.d)o.push({at:t.end-(c.st?t.total:c.l)*1000,t:t.n,b:c.m,r:0});let e=t.end;if(t.ph)for(let i=t.i+1;i<t.ph.length;i++){o.push({at:e,t:t.n,b:t.ph[i][0]+' '+say(t.ph[i][1]),r:0});e+=t.ph[i][1]*1000}o.push({at:e,t:t.n+' 완료',b:t.next?'다음: '+t.next[0]+' '+say(t.next[1]):'시간이 다 됐어요',r:1})}return o.filter(x=>x.at>Date.now()).sort((a,b)=>a.at-b.at).slice(0,40)};
+const alive=()=>{const run=S.timers.some(t=>t.state!=='pause');if(S.set.mic&&run)listen(1);
+ if(NA){NA.schedule(JSON.stringify(events()));NA.keep(!!(run&&S.set.wake));return}
+ if(run&&S.set.bg){try{if(!keep){keep=new Audio(quiet());keep.loop=true}if(keep.paused)keep.play().catch(()=>{});if(navigator.mediaSession)navigator.mediaSession.metadata=new MediaMetadata({title:S.timers.map(t=>t.n).join(', '),artist:'보글타이머 작동 중'})}catch{}}else keep?.pause();
+ if(run&&S.set.wake&&!wl&&!document.hidden)navigator.wakeLock?.request('screen').then(l=>{wl=l;l.onrelease=()=>wl=null}).catch(()=>{});else if(wl&&(!run||!S.set.wake))wl.release()};
+let tt;const te=$('#toast'),toast=x=>{const e=te;(document.querySelector('dialog[open]')||document.body).append(e);e.textContent=x;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),4500)};
+/* ---------- 타이머 ---------- */
+const start=(n,sec,x={})=>{if(!(sec>0))return;unlock();if(x.food)S.timers=S.timers.filter(t=>t.food!==x.food);
+ S.timers.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,total:sec,end:Date.now()+sec*1000,state:'run',cue:[],...x});
+ if(!x.ph&&!x.sub)S.log=[{n,s:sec},...S.log.filter(l=>l.n!==n||l.s!==sec)].slice(0,8);buzz(40);alive();draw()};
+const busy=f=>{const t=S.timers.find(t=>t.food===f&&t.state!=='ring');if(t)toast(t.n+' 타이머가 돌고 있습니다. 먼저 취소하세요');return !!t};
+const spec=(fd,k)=>{const f=F[fd],o=f.o[k],s=secFor(fd,k);let cue=f.cue?.(s)||[],next=f.next,n=f.n+' '+o[0];
+ if(fd==='corn'){next=o[4]?['뜸 들이기',o[4]]:null;n=o[0]==='압력솥'||o[0]==='전자레인지'?'옥수수 '+o[0]:o[0]}
+ if(fd==='ramen'){n=o[0];next=k===5?['30초 볶기',30]:k===6?['찬물에 헹구기',60]:null;if(o[4])cue=S.tops.map(i=>({l:TOP[i][1],m:TOP[i][2]}))}
+ return{n,s,next,cue:cue.filter(c=>c.l>0&&c.l<s)}};
+const cook=()=>{const x=spec(S.food,S.opt[S.food]||0);start(x.n,x.s,{food:S.food,cue:x.cue,next:x.next})};
+const alt=s=>S.alt>=300?Math.round(s*(1+S.alt/6000)/10)*10:s,base=(f,k)=>{const o=F[f].o[k];return /압력솥|전자레인지/.test(o[0])?o[1]:alt(o[1])},secFor=(f,k)=>Math.max(10,base(f,k)+(S.adj[f+k]||0));
+const secOf=()=>secFor(S.food,S.opt[S.food]||0);
+const addT=(t,d)=>{if(t.state==='ring'){t.state='run';t.total=Math.max(d,1);t.end=Date.now()+d*1000;t.cue=[]}else{if(left(t)+d<1)return;if(t.state==='pause')t.left+=d;else t.end+=d*1000;t.total=Math.max(1,t.total+d);t.cue.forEach(c=>{if(!c.st&&left(t)>c.l+1)c.d=0})}};
+const tick=()=>{let ch=0;const now=Date.now();
+ for(const t of S.timers){if(t.state!=='run')continue;
+  for(const c of t.cue){const at=c.st?t.total:c.l;if(!c.d&&left(t)<=at){c.d=1;if(c.st)ch=1;if(left(t)>0){toast(c.st?c.m:t.n+': '+c.m);if(at-left(t)<15){ding();buzz([200,100,200]);speak(c.m);notify(t.n,c.m)}}}}
+  while(t.ph&&now>=t.end&&t.i<t.ph.length-1){t.i++;const p=t.ph[t.i];t.total=p[1];t.end+=p[1]*1000;ch=1;if(now<t.end){toast(p[0]+' '+say(p[1]));ding();buzz([300,100,300]);speak(p[0]);notify(t.n,p[0])}}
+  if(now>=t.end){t.state='ring';ch=1;speak(t.n+', 시간이 다 됐어요');notify(t.n,'시간이 다 됐어요. 확인해 주세요.')}}
+ if(ch){alive();draw()}ringing();live()};
+const ringing=()=>{const t=S.timers.find(t=>t.state==='ring'),d=$('#ring');
+ if(!t){if(d.open)d.close();clearInterval(ringInt);ringInt=0;return}
+ if(d.dataset.id!==t.id||!d.open){d.dataset.id=t.id;d.innerHTML=`<svg viewBox="-50 -50 100 100" aria-hidden="true">${A[t.food||'egg'](t.base||t.total)}</svg><h2>${esc(t.step||t.n)} 완료</h2>${t.post?`<p style="margin-bottom:6px"><b>이어서</b> ${esc(t.post)}</p>`:''}<p><b class="num" data-over style="font-size:22px"></b></p>${t.next?`<button class="go" data-a="next" data-id="${t.id}">${esc(t.next[0])} ${say(t.next[1])} 시작</button>`:''}<button class="${t.next?'ch':'go'}" data-a="del" data-id="${t.id}">알람 끄기</button><button class="ch" data-a="more" data-id="${t.id}">1분 더</button>`;if($('#set').open)$('#set').close();if($('#ed').open)$('#ed').close();if(!d.open)d.showModal()}
+ const o=(Date.now()-t.end)/1000;d.querySelector('[data-over]').textContent=o<2?'지금 확인하세요':say(Math.floor(o))+' 지났어요';
+ if(!ringInt){const b=()=>{const r=S.timers.find(t=>t.state==='ring');if(!r||Date.now()-r.end>3e5)return;ding();buzz([500,200,500])};b();ringInt=setInterval(b,1600)}};
+/* ---------- 화면 ---------- */
+const btn=(a,l,x='')=>`<button data-a="${a}" ${x}>${l}</button>`,ch=(a,v,l,on)=>`<button class="ch" data-a="${a}" data-v="${v}" aria-pressed="${!!on}">${l}</button>`;
+const bar=t=>`<div class="bar"><i data-p="${t.id}"></i>${t.cue.filter(c=>!c.st).map(c=>`<b style="left:${100-c.l/t.total*100}%"></b>`).join('')}</div>`;
+const ctl=t=>btn(t.state==='pause'?'resume':'pause',t.state==='pause'?'계속':'일시정지',`class="go" data-id="${t.id}"`)+btn('plus','+30초',`class="ch" data-id="${t.id}" data-v="30" style="min-height:58px"`)+btn('del','취소',`class="ch" data-id="${t.id}" style="min-height:58px"`);
+const water=(ml,n,soup)=>soup?Math.round(ml*[1,880,1400,1800,2300][n-1]/(n>1?550:1)/10)*10:ml*n;
+const foods=()=>`<div class="hs" id="foods">${[...Object.keys(F),'my'].map(x=>`<button class="fd" data-a="food" data-v="${x}" aria-pressed="${x===S.food}">${ico(x)}${x==='my'?'내 레시피':F[x].n}</button>`).join('')}</div>`;
+const mySec=r=>r.st.reduce((a,x)=>a+x.a*60+ +x.b,0);
+const myV=()=>{const t=S.timers.find(t=>t.food==='my'&&t.state!=='ring');return `<div id="stage"><div class="w">${foods()}<svg style="display:block;height:150px;margin:8px auto" viewBox="-50 -50 100 100" aria-hidden="true">${A.my()}</svg>${t?`<p style="text-align:center;font-weight:800">${esc(t.n)}</p><p style="text-align:center;font-size:20px;font-weight:800">${esc(t.step)}</p><div class="time num" data-t="${t.id}"></div>${bar(t)}<p class="mut" style="text-align:center;min-height:26px;color:inherit" data-c="${t.id}"></p><div class="row">${ctl(t)}</div>`:`<p style="text-align:center;max-width:32ch;margin:0 auto 12px">단계마다 시간을 적어 두면 차례로 알려 줍니다.</p><div class="row">${btn('mnew',S.ed?'쓰던 레시피 이어 쓰기':'새 레시피 만들기','class="go"')}</div>`}</div></div><div class="w"><section><h2>저장한 레시피</h2><div style="margin-top:8px">${S.rec.map((r,i)=>`<details><summary><span>${esc(r.n)}</span><span class="num">${fmt(mySec(r))}</span></summary>${r.ing?`<p><b>재료</b> ${esc(r.ing)}</p>`:''}<ol class="steps">${r.st.map(x=>`<li>${esc(x.m)}${x.a*60+ +x.b?` <b>${say(x.a*60+ +x.b)}</b>`:''}</li>`).join('')}</ol><div class="row" style="margin:14px 0 18px">${btn('mgo','시작',`class="go" style="font-size:17px" data-v="${i}"`)}${btn('medit','고치기',`class="ch" style="min-height:58px" data-v="${i}"`)}</div></details>`).join('')||'<p class="mut">아직 없습니다. 자주 하는 요리를 하나 적어 보세요.</p>'}</div></section></div>`};
+const clock=d=>new Date(d).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
+const plan=()=>{const a=S.sync.it.map(x=>{const s=spec(x.f,x.k),post=x.f==='corn'&&s.next?s.next[1]:0;return{...x,...s,post,all:s.s+post}}),T=Math.max(0,...a.map(x=>x.all)),min=Date.now()+T*1000;let end=min;if(S.sync.at){const[h,m]=S.sync.at.split(':'),d=new Date();d.setHours(h,m,0,0);if(+d<Date.now()-60000)d.setDate(d.getDate()+1);end=+d}return{a,T,end,ok:end>=min-60000}};
+const V={
+sync(){const g=S.timers.filter(t=>t.grp),{a,T,end,ok}=plan();if(g.length){const e=Math.max(...g.map(t=>t.end+(t.pst||0)*1000));return `<div id="stage"><div class="w" style="padding-top:8px"><p style="text-align:center;font-weight:800">함께 완성되는 시각</p><div class="num" style="font-size:clamp(44px,14vw,70px);text-align:center;margin:6px 0 14px">${clock(e)}</div><div class="row">${btn('scan','전체 취소','class="ch grow" style="min-height:58px"')}</div></div></div><div class="w"><section><h2>차례대로 넣으세요</h2>${g.sort((x,y)=>(x.end-x.total*1000)-(y.end-y.total*1000)).map(t=>`<div class="card"><div class="row"><b class="grow">${esc(t.n)} <span class="mut" data-w="${t.id}"></span></b><span class="num" data-t="${t.id}"></span></div>${bar(t)}<p class="mut" data-c="${t.id}"></p><div class="row" style="margin-top:8px">${ctl(t)}</div></div>`).join('')}</section></div>`}
+ const rest=Object.keys(F).filter(f=>!S.sync.it.some(x=>x.f===f));
+ return `<div id="stage"><div class="w" style="padding-top:8px"><h2>여러 음식을 한 번에 끝내기</h2>${a.map((x,i)=>{const b=(T-x.all)/(T||1)*100;return `<div style="margin-top:14px"><div class="row"><b style="width:66px">${F[x.f].n}</b><select id="sk${i}" data-k="${i}" class="grow" aria-label="${F[x.f].n} 익힘">${F[x.f].o.map((o,j)=>`<option value="${j}" ${j===x.k?'selected':''}>${o[0]} ${fmt(secFor(x.f,j))}</option>`).join('')}</select>${btn('srm','빼기',`class="ch" data-v="${i}"`)}</div><div class="tl"><i style="width:${100-b}%"></i>${x.post?`<em style="width:${x.post/T*100}%"></em>`:''}</div><p style="font-size:15px">${T-x.all<1&&!S.sync.at?'지금 바로':clock(end-x.all*1000)+'에'} 넣기${x.post?`, 끝에 뜸 ${say(x.post)}`:''}</p></div>`}).join('')}
+ ${rest.length?`<div class="row wrap" style="margin-top:14px"><b>더하기</b>${rest.map(f=>btn('sadd',F[f].n,`class="ch" data-v="${f}"`)).join('')}</div>`:''}
+ <div class="row wrap" style="margin-top:16px"><label for="sat" style="font-weight:800">완성 시각</label><input type="time" id="sat" value="${S.sync.at}" style="width:150px">${S.sync.at?btn('snow','바로 시작으로','class="ch"'):''}</div>
+ <p style="margin-top:10px">${a.length?ok?`<b>${clock(end)}</b>에 함께 완성됩니다.`:`그 시각까지는 부족합니다. 가장 오래 걸리는 음식이 ${say(T)} 필요합니다.`:'음식을 두 가지 이상 골라 주세요.'}</p><div class="row" style="margin-top:10px">${btn('sgo2','동시 완성 시작','class="go"')}</div></div></div><div class="w"><section><h2>이렇게 움직입니다</h2><ul style="padding-left:20px;margin:10px 0 0"><li style="padding:4px 0">가장 오래 걸리는 음식부터 시작하고, 나머지는 넣을 때가 되면 소리와 음성으로 알려 줍니다.</li><li style="padding:4px 0">물 끓이는 시간은 들어 있지 않습니다. 넣기 5분쯤 전에 물을 올려 두세요.</li><li style="padding:4px 0">늦게 넣었다면 그 음식만 +30초로 맞추세요.</li></ul></section></div>`},
+cook(){if(S.food==='my')return myV();const f=F[S.food],k=S.opt[S.food]||0,o=f.o[k],t=S.timers.find(t=>t.food===S.food&&t.state!=='ring'),sec=secOf(),ad=S.adj[S.food+k]||0,rm=S.food==='ramen',
+ ml=rm&&water(o[3],S.bags,o[4]);
+ return `<div id="stage"><div class="w">${foods()}
+ <svg id="pot" viewBox="0 0 360 250" ${!t&&f.o.length>4?'style="height:clamp(150px,23vh,230px)"':''} role="img" aria-label="냄비 속 ${f.n}">${potArt(S.food,t?t.base||t.total-left(t):sec,t?.state==='run'&&!t.sub&&!wait(t))}</svg>
+ ${t?`<p style="text-align:center;font-weight:800">${esc(t.n)}</p><div class="time num" data-t="${t.id}">${fmt(left(t))}</div>${bar(t)}<p class="mut" style="text-align:center;min-height:26px;color:inherit" data-c="${t.id}"></p><div class="row">${ctl(t)}</div>`:
+ `<div class="row" style="justify-content:center;gap:10px">${btn('adj','−30','class="ch" data-v="-30" aria-label="30초 줄이기"')}<div class="time num">${fmt(sec)}</div>${btn('adj','+30','class="ch" data-v="30" aria-label="30초 늘리기"')}</div>
+ <p style="text-align:center;margin:6px 0 10px">${esc(o[2])}${base(S.food,k)>o[1]?`<br><b>고도 ${S.alt.toLocaleString()}m 보정 +${say(base(S.food,k)-o[1])}</b>`:''}${ad?` <button data-a="adj0" class="ch" style="min-height:32px;font-size:14px">내 입맛 ${ad>0?'+':'−'}${say(Math.abs(ad))}, 되돌리기</button>`:''}</p>
+ <div class="seg" style="grid-template-columns:repeat(${f.o.length===5?3:Math.min(4,f.o.length)},minmax(0,1fr))">${f.o.map((x,i)=>`<button data-a="opt" data-v="${i}" aria-pressed="${i===k}">${x[0]}</button>`).join('')}</div>
+ ${rm&&o[4]?`<div class="row wrap" style="margin-top:10px"><b>넣을 때 알림</b>${TOP.map((x,i)=>ch('top',i,x[0],S.tops.includes(i))).join('')}</div>`:''}
+ <div class="row" style="margin-top:12px">${btn('cook',f.n+' 시작','class="go"')}</div><p style="text-align:center;margin-top:8px;font-size:15px">${f.from}</p>`}</div></div>
+ <div class="w cols"><section>${rm?`<h2>${o[0]} 물 양</h2><div class="row wrap" style="margin-top:12px">${[1,2,3,4,5].map(n=>ch('bags',n,n+'봉',n===S.bags)).join('')}</div>
+ <div class="fact"><div>물<div class="num">${ml.toLocaleString()}ml</div><span class="mut">종이컵(185ml) 약 ${(ml/185).toFixed(1)}컵</span></div><div>끓이는 시간<div class="num">${say(sec)}</div><span class="mut">${o[2]}</span></div></div>
+ ${S.bags>1?`<p class="mut" style="margin-top:10px">${o[4]?(k===0?'농심이 안내했던 신라면 개수별 물 양입니다.':'신라면 개수별 비율로 계산한 추정치입니다.')+' 봉지 수만큼 곱하면 싱거워집니다.':'삶은 물을 따라 내는 라면이라 봉지 수만큼 넉넉히 잡았습니다.'}</p>`:''}`
+ :`<h2>${f.n} ${S.food==='broc'?'데치는':S.food==='mandu'||S.food==='spot'?'찌는':'삶는'} 방법</h2><ol class="steps">${f.s.map(x=>`<li>${x}</li>`).join('')}</ol>`}
+ ${rm?tips(f):''}</section>
+ <section>${rm?`<h2>라면 레시피</h2><div style="margin-top:8px">${R.map((r,i)=>`<details><summary><span>${r.n}</span><span class="num">${fmt(alt(r.sec))}</span></summary><p><b>재료</b> ${r.i}</p><p><b>물</b> ${r.w}</p><ol class="steps">${r.s.map(x=>`<li>${x}</li>`).join('')}</ol><div class="row" style="margin:14px 0 18px">${btn('recipe',r.n+' 타이머 시작',`class="go" style="font-size:17px" data-v="${i}"`)}</div></details>`).join('')}</div>`:tips(f)}
+ <details style="margin-top:14px"><summary><span>시간을 확인한 자료</span></summary><p class="mut">여러 자료의 공통 구간에서 기본값을 정했습니다. 화력·크기·냄비에 따라 달라지니 마지막엔 직접 확인하세요.</p><p style="padding-bottom:14px">${SRC.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener" style="display:inline-block;padding:8px 14px 8px 0">${x[0]}</a>`).join('')}</p></details></section></div>`},
+timer(){const d=S.kp.padStart(6,'0');return `<div id="stage"><div class="w" style="padding-top:6px"><div class="num" style="font-size:clamp(50px,15vw,76px);text-align:center;opacity:${S.kp?1:.5}" aria-live="polite">${d.slice(0,2)}:${d.slice(2,4)}:${d.slice(4)}</div>
+ <div class="kp">${['1','2','3','4','5','6','7','8','9','00','0','x'].map(x=>btn('kp',x==='x'?'지움':x,`data-v="${x}" ${x==='x'?'style="font-size:20px"':''}`)).join('')}</div>
+ <div style="max-width:420px;margin:auto"><input type="text" id="nm" maxlength="20" placeholder="이름 (예: 빨래)" aria-label="타이머 이름" value="${esc(S.nm)}"><div class="row" style="margin-top:8px">${btn('kgo','시작','class="go"')}${btn('ksave','저장','class="ch" style="min-height:58px"')}</div>
+ <div class="hs" style="margin-top:10px">${[1,3,5,10,15,20,30,60].map(m=>btn('quick',m<60?m+'분':'1시간',`class="ch" data-v="${m*60}"`)).join('')}</div></div></div></div>
+ <div class="w cols"><section><h2>작동 중</h2>${S.timers.map(t=>`<div class="card"><div class="row"><b class="grow">${esc(t.n)} <span class="mut" data-w="${t.id}">${esc(t.step||'')}</span>${t.ph?` <span class="mut">${t.ph[t.i][0]}</span>`:''}</b><span class="num" data-t="${t.id}">${fmt(left(t))}</span></div>${bar(t)}<div class="row">${ctl(t)}</div></div>`).join('')||'<p class="mut" style="margin-top:10px">아직 없습니다. 여러 개를 동시에 돌릴 수 있어요.</p>'}</section>
+ <section><h2>저장한 타이머</h2>${S.saved.map((x,i)=>`<div class="li"><b class="grow">${esc(x.n)}</b><span class="num">${fmt(x.s)}</span>${btn('sgo','시작',`data-v="${i}"`)}${btn('sdel','삭제',`data-v="${i}" aria-label="${esc(x.n)} 삭제"`)}</div>`).join('')||'<p class="mut">시간을 입력하고 저장을 누르세요.</p>'}
+ ${S.log.length?`<h2 style="margin-top:28px">최근 사용</h2>${S.log.map((x,i)=>`<div class="li"><b class="grow">${esc(x.n)}</b><span class="num">${fmt(x.s)}</span>${btn('lgo','다시',`data-v="${i}"`)}</div>`).join('')}`:''}</section></div>`},
+iv(){const v=S.iv,t=S.timers.find(t=>t.ph),P=[['집중 25/5',1500,300,4],['깊은 집중 50/10',3000,600,3],['타바타',20,10,8],['홈트 40/20',40,20,10]],st=(k,l,d)=>`<div class="stp"><b class="grow">${l}</b>${btn('iv','−',`data-v="${k},-1" aria-label="${l} 줄이기"`)}<span class="num">${d}</span>${btn('iv','+',`data-v="${k},1" aria-label="${l} 늘리기"`)}</div>`;
+ return `<div id="stage"><div class="w" style="padding-top:10px"><div style="max-width:520px;margin:auto">${t?`<p style="text-align:center;font-weight:800;font-size:20px">${t.ph[t.i][0]}, ${(t.i>>1)+1} / ${t.ph.length+1>>1}회</p><div class="time num" data-t="${t.id}">${fmt(left(t))}</div>${bar(t)}<div class="row wrap" style="gap:5px;margin:14px 0">${t.ph.map((p,i)=>`<i style="height:12px;border-radius:6px;flex:${i%2?1:3};background:${i<=t.i?'var(--red)':'var(--chip)'}"></i>`).join('')}</div><div class="row">${ctl(t)}</div>`:
+ `<div class="time num">${fmt(v.w*v.c+v.r*(v.c-1))}</div><p style="text-align:center;margin-bottom:10px">전체 시간</p><div class="seg">${P.map((p,i)=>`<button data-a="ivp" data-v="${p.slice(1)}" aria-pressed="${p[1]===v.w&&p[2]===v.r&&p[3]===v.c}">${p[0]}</button>`).join('')}</div>${st('w','집중·운동',fmt(v.w))}${st('r','휴식',fmt(v.r))}${st('c','반복',v.c+'회')}<div class="row" style="margin-top:8px">${btn('ivgo','인터벌 시작','class="go"')}</div>`}</div></div></div><div class="w"><section><h2>언제 쓰나요</h2><p style="margin-top:10px;max-width:62ch">공부나 업무는 25분 집중하고 5분 쉬는 방식이 무난합니다. 타바타는 20초 운동, 10초 휴식을 8번 반복합니다. 구간이 바뀔 때마다 소리와 음성으로 알려 줍니다.</p></section></div>`},
+sw(){const w=S.sw,L=w.laps,d=L.map((x,i)=>x-(L[i-1]||0)),mn=Math.min(...d),mx=Math.max(...d);return `<div id="stage"><div class="w" style="padding-top:34px"><div class="time num" id="swt"></div><div class="row" style="max-width:520px;margin:30px auto 0">${btn('swgo',w.on?'정지':w.acc?'계속':'시작','class="go"')}${btn(w.on?'lap':'swr',w.on?'구간 기록':'초기화','class="ch" style="min-height:58px"')}</div></div></div>
+ <div class="w"><section><h2>구간 기록</h2>${d.map((x,i)=>`<div class="li"><b class="grow">${i+1}구간${L.length>2&&x===mn?' <span class="mut">가장 빠름</span>':L.length>2&&x===mx?' <span class="mut">가장 느림</span>':''}</b><span class="num">${cs(x)}</span><span class="mut" style="width:84px;text-align:right">${cs(L[i])}</span></div>`).reverse().join('')||'<p class="mut" style="margin-top:10px">작동 중에 구간 기록을 누르면 여기에 쌓입니다.</p>'}</section></div>`}};
+const tips=f=>`${S.food==='ramen'?'<h3 style="margin-top:22px">':'<h2>'}알아 두면 좋은 점${S.food==='ramen'?'</h3>':'</h2>'}<ul style="padding-left:20px;margin:10px 0 0">${f.t.map(x=>`<li style="padding:4px 0">${x}</li>`).join('')}</ul>${f.safe?`<p class="note">${f.safe}</p>`:''}`;
+const cs=ms=>fmt(Math.floor(ms/1000))+'.'+String(Math.floor(ms%1000/10)).padStart(2,'0'),swms=()=>S.sw.acc+(S.sw.on?Date.now()-S.sw.st:0);
+const N=[['cook','요리','<path d="M5 11h18v7a5 5 0 0 1-5 5h-8a5 5 0 0 1-5-5zM2 13h3M23 13h3M4 8h20M14 8V5"/>'],['sync','동시완성','<path d="M4 7h20M10 14h14M16 21h8M24 4v20"/>'],['timer','타이머','<path d="M8 4h12M8 24h12M9 4c0 6 10 7 10 10s-10 4-10 10M19 4c0 6-10 7-10 10s10 4 10 10"/>'],['iv','인터벌','<path d="M5 12a9 9 0 0 1 16-4l2 3M23 5v6h-6M23 16a9 9 0 0 1-16 4l-2-3M5 23v-6h6"/>'],['sw','스톱워치','<circle cx="14" cy="16" r="9"/><path d="M14 16v-5M11 3h6M14 3v4"/>']];
+const strip=()=>{const q=S.timers.filter(t=>!(S.tab==='cook'&&t.food===S.food)&&S.tab!=='timer'&&!(S.tab==='iv'&&t.ph)&&!(S.tab==='sync'&&t.grp));$('#strip').hidden=!q.length;$('#strips').innerHTML=q.map(t=>`<button data-a="jump" data-id="${t.id}">${esc(t.n)} <span data-w="${t.id}"></span> <span class="num" data-t="${t.id}"></span></button>`).join('')};
+const draw=()=>{const sx=$('#foods')?.scrollLeft;$('#m').innerHTML=V[S.tab]();if(sx&&$('#foods'))$('#foods').scrollLeft=sx;$('#nav').innerHTML=N.map(n=>`<button data-a="tab" data-v="${n[0]}" ${S.tab===n[0]?'aria-current="page"':''}><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${n[2]}</svg>${n[1]}</button>`).join('');strip();save();live()};
+let es=-1;const live=()=>{for(const t of S.timers){const l=left(t);document.querySelectorAll(`[data-t="${t.id}"]`).forEach(e=>{const x=fmt(shown(t));if(e.textContent!==x)e.textContent=x});document.querySelectorAll(`[data-p="${t.id}"]`).forEach(e=>e.style.width=cl(1-l/t.total)*100+'%');
+  document.querySelectorAll(`[data-w="${t.id}"]`).forEach(e=>{const x=wait(t)?'넣기까지':t.step||'';if(e.textContent!==x)e.textContent=x});
+  document.querySelectorAll(`[data-c="${t.id}"]`).forEach(e=>{const c=t.cue.filter(c=>!c.d&&!c.st).sort((a,b)=>b.l-a.l)[0];const x=wait(t)?'냄비에 넣기까지 남은 시간입니다':c?`${say(Math.ceil(l-c.l))} 뒤: ${c.m}`:t.next?`다음: ${t.next[0]} ${say(t.next[1])}`:'';if(e.textContent!==x)e.textContent=x});
+  if(S.tab==='cook'&&t.food==='egg'&&S.food==='egg'&&t.state==='run'&&!t.base&&!wait(t)){const s=Math.floor((t.total-l)/5);if(s!==es){es=s;const g=$('#fa');if(g)g.innerHTML=`<g transform="translate(180 140) scale(1.12)">${eggArt(s*5)}</g>`}}}
+ const r=S.timers.filter(t=>t.state==='run').sort((a,b)=>a.end-b.end)[0];document.title=r?fmt(shown(r))+' '+r.n:'보글타이머';if(S.tab==='sw'&&$('#swt'))$('#swt').textContent=cs(swms())};
+const settings=()=>{const s=S.set,g=(k,a,b)=>`<label class="tg"><span><b>${a}</b><br><span class="mut">${b}</span></span><input type="checkbox" id="s-${k}" data-s="${k}" ${s[k]?'checked':''}></label>`;
+ $('#set').innerHTML=`<div class="row"><h2 class="grow">설정</h2>${btn('close','닫기')}</div><div class="row wrap" style="margin-top:14px"><b>알람음</b>${Object.keys(SND).map(k=>ch('snd',k,SND[k][0],k===s.snd)).join('')}</div><label class="tg"><span><b>소리 크기</b></span><input type="range" id="s-vol" min="0" max="100" value="${s.vol}"></label>${g('vib','진동','알람과 함께 진동합니다')}${g('voice','음성 안내','"계란을 넣어 주세요"처럼 말로 알려 줍니다')}${g('wake','화면 켜 두기','작동 중에는 화면이 꺼지지 않습니다')}${NA?'':g('bg','화면이 꺼져도 계속 작동','듣던 음악이 멈추면 이 기능을 끄세요')}${SR?g('mic','음성 명령 계속 듣기','타이머가 도는 동안 "보글아, 1분 더"처럼 부르면 됩니다'):''}<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="row"><span class="grow"><b>고도 보정</b><br><span class="mut">${S.alt?`${S.alt.toLocaleString()}m, 물이 약 ${Math.round(100-S.alt/300)}℃에서 끓음${S.alt<300?'(보정 없음)':''}`:'평지'}</span></span>${btn('alt','−','class="ch" style="width:48px" data-v="-100" aria-label="고도 낮추기"')}${btn('alt','+','class="ch" style="width:48px" data-v="100" aria-label="고도 높이기"')}</div><div class="row wrap" style="margin-top:8px">${PWA&&navigator.geolocation?btn('gps','GPS로 재기','class="ch"'):''}${S.alt?btn('alt','평지로','class="ch" data-v="0"'):''}</div></div>${PWA&&!NA?g('noti','알림 띄우기','다른 앱을 쓰는 동안 알림으로 알려 줍니다'):''}<p class="mut" style="margin-top:12px">${NA?'화면이 꺼져 있어도 휴대폰 알람 기능으로 제시간에 울립니다. 이때 소리 크기는 휴대폰의 알람 음량을 따릅니다.':PWA?'배터리 절약 모드에서는 알람이 늦을 수 있습니다. 화면이 꺼져도 정확히 울리게 하려면 <a href="https://github.com/todayplus/bogle-timer/releases/download/android/bogle-timer.apk" target="_blank" rel="noopener"><b>안드로이드 앱(APK)</b></a>을 설치하세요.':'지금은 미리보기 화면입니다. 홈 화면 설치, 오프라인 사용, 알림, 음성 조작, GPS는 GitHub Pages에 올린 앱에서 작동합니다.'}</p><div class="row" style="margin-top:12px">${btn('test','알람 들어 보기','class="ch grow"')}</div>`;if(!$('#set').open)$('#set').showModal()};
+const editor=()=>{const e=S.ed;$('#ed').innerHTML=`<h2>${e.i==null?'새 레시피':'레시피 고치기'}</h2><div style="display:grid;gap:8px;margin-top:14px"><input type="text" id="en" maxlength="24" placeholder="이름 (예: 미역국)" aria-label="레시피 이름" value="${esc(e.n)}"><input type="text" id="eg" maxlength="200" placeholder="재료" aria-label="재료" value="${esc(e.ing)}"></div><h3 style="margin-top:18px">단계</h3><p class="mut">시간이 없는 단계는 0으로 두세요.</p>${e.st.map((x,i)=>`<div class="est"><input type="text" id="em${i}" maxlength="80" placeholder="${i+1}단계 할 일" aria-label="${i+1}단계 할 일" value="${esc(x.m)}"><input type="number" inputmode="numeric" min="0" max="600" id="ea${i}" aria-label="${i+1}단계 분" value="${x.a}"><span>분</span><input type="number" inputmode="numeric" min="0" max="59" id="eb${i}" aria-label="${i+1}단계 초" value="${x.b}"><span>초</span>${btn('erm','빼기',`data-v="${i}" aria-label="${i+1}단계 빼기"`)}</div>`).join('')}<div class="row wrap" style="margin-top:8px">${btn('eadd','단계 추가','class="ch"')}${e.i!=null?btn('edel',e.sure?'한 번 더 누르면 삭제':'레시피 삭제','class="ch"'):''}</div><div class="row" style="margin-top:16px">${btn('esave','저장','class="go"')}${btn('ecl','닫기','class="ch" style="min-height:58px"')}</div>`;if(!$('#ed').open)$('#ed').showModal()};
+const chain=r=>{const o=[];let pre=[];for(const x of r.st){const s=x.a*60+ +x.b;if(s){o.push({m:x.m||'조리',s,pre:pre.join(', ')});pre=[]}else if(x.m)pre.push(x.m)}if(o.length)o.at(-1).post=pre.join(', ');return o};
+const runStep=(n,c)=>{const[x,...z]=c;if(x.pre)toast('먼저: '+x.pre);start(n,x.s,{food:'my',sub:1,step:x.m,chain:z,next:z.length?[z[0].m,z[0].s]:null,post:z.length?z[0].pre:x.post})};
+/* ---------- 음성 명령 ---------- */
+const KN={한:1,하나:1,두:2,세:3,네:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9,열:10},SN='일이삼사오육칠팔구';
+const dur=x=>{let s=0;x.replace(/(\d+|다섯|여섯|일곱|여덟|아홉|하나|열|[한두세네]|[일이삼사오육칠팔구십]+)\s*(시간|분|초)\s*(반)?/g,(_,a,u,b)=>{let n=/^\d/.test(a)?+a:KN[a];if(n==null){const[p,q]=a.includes('십')?a.split('십'):[null,a];n=(p===null?0:(p?SN.indexOf(p)+1:1)*10)+(q?SN.indexOf(q)+1:0)}const k=u==='시간'?3600:u==='분'?60:1;s+=n*k+(b?k/2:0)});return s};
+const reply=x=>{toast(x);speak(x)};
+const heard=(raw,hot)=>{const x=raw.replace(/달걀/g,'계란'),q=x.replace(/\s/g,''),ring=S.timers.find(t=>t.state==='ring');
+ if(hot&&!ring&&!/보글|버글|부글/.test(q))return;
+ const soon=s=>S.timers.filter(t=>t.state===s).sort((a,b)=>left(a)-left(b))[0],named=S.timers.find(t=>q.includes(t.n.replace(/\s/g,''))||F[t.food]&&q.includes(F[t.food].n)),d=dur(x);let t;
+ const done=m=>{alive();draw();ringing();reply(m)};
+ if(/얼마|몇분|남았|남은/.test(q)){t=named||soon('run');return reply(t?`${t.n} ${wait(t)?'넣기까지 ':''}${say(Math.ceil(shown(t)))} 남았어요`:'돌고 있는 타이머가 없어요')}
+ if(d&&/더|추가|늘려/.test(q)){t=named||ring||soon('run');if(!t)return reply('돌고 있는 타이머가 없어요');if(t.state==='ring')t.base??=t.total;addT(t,d);return done(`${say(d)} 더할게요`)}
+ if(ring&&/다음|시작/.test(q)&&ring.next){const n=ring.next[0];X.next(0,ring);return done(n+' 시작합니다')}
+ if(ring&&/꺼|끄|그만|멈춰|정지|알았|확인|스톱|오케이/.test(q)){X.del(0,ring);return done('껐어요')}
+ if(/취소|삭제/.test(q)){t=named||(S.timers.length===1?S.timers[0]:null);if(!t)return reply(S.timers.length?'어느 타이머인지 이름을 함께 말해 주세요':'돌고 있는 타이머가 없어요');X.del(0,t);return done(t.n+' 취소했어요')}
+ if(/일시|멈춰|정지|스톱/.test(q)){t=named||soon('run');if(t?.state!=='run')return reply('돌고 있는 타이머가 없어요');X.pause(0,t);return done(t.n+' 멈췄어요')}
+ if(/계속|재개|이어서/.test(q)){t=named||soon('pause');if(t?.state!=='pause')return reply('멈춘 타이머가 없어요');X.resume(0,t);return done(t.n+' 계속합니다')}
+ if(/시작|삶|끓|찌|쪄|데쳐|타이머|맞춰|해줘/.test(q)){const r=S.rec.findIndex(r=>r.n&&q.includes(r.n.replace(/\s/g,'')));if(r>=0&&chain(S.rec[r]).length){if(busy('my'))return;X.mgo(r);return done(S.rec[r].n+' 시작합니다')}
+  if(!d){let f,k;for(const g in F)F[g].o.forEach((o,i)=>{const n=o[0].replace(/\s/g,'');if((g==='ramen'||g==='corn'&&/옥수수/.test(n))&&q.includes(n)&&!(f==='corn'&&F.corn.o[k][0].length>n.length)){f=g;k=i}});
+   if(!f)f=Object.keys(F).find(g=>q.includes(F[g].n))||(/반숙|완숙/.test(q)?'egg':null);
+   if(f){if(k==null){const i=F[f].o.findIndex(o=>q.includes(o[0].replace(/\s/g,'')));k=i>=0?i:f==='egg'&&/완숙/.test(q)?3:f==='egg'&&/반숙/.test(q)?1:S.opt[f]||0}if(busy(f))return;S.food=f;S.opt[f]=k;S.tab='cook';cook();return done(`${spec(f,k).n} ${say(secOf())} 시작합니다`)}}
+  if(d){start(say(d),d);return done(say(d)+' 타이머 시작합니다')}}
+ toast(`"${raw}" 명령을 찾지 못했습니다. "1분 더", "라면 시작"처럼 말해 주세요`)};
+const SRC_=window.SpeechRecognition||window.webkitSpeechRecognition,SR=!!NA||!!SRC_&&!!document.querySelector('link[rel=manifest]');let sr=null,hotMode=0,lt;
+const micUI=on=>$('#mic').classList.toggle('on',on);
+window.bogleHeard=x=>{if(Date.now()<quietUntil)return;heard(x,hotMode)};
+window.bogleEnd=err=>{sr=null;micUI(false);if(err==='not-allowed'){S.set.mic=false;save();return toast('마이크 권한을 허용해 주세요')}clearTimeout(lt);if(S.set.mic&&!document.hidden&&S.timers.some(t=>t.state!=='pause'))lt=setTimeout(()=>listen(1),Math.max(600,quietUntil-Date.now()))};
+const listen=hot=>{if(!SR||sr||document.hidden)return;hotMode=hot;micUI(true);if(NA){sr=1;NA.listen();return}
+ try{const s=sr=new SRC_();let er='';s.lang='ko-KR';s.onresult=e=>bogleHeard(e.results[e.results.length-1][0].transcript);s.onerror=e=>er=e.error;s.onend=()=>bogleEnd(er);s.start()}catch{sr=null;micUI(false)}};
+/* ---------- 동작 ---------- */
+const kps=()=>{const d=S.kp.padStart(6,'0');return +d.slice(0,2)*3600+ +d.slice(2,4)*60+ +d.slice(4)};let ip;
+const X={tab(v){S.tab=v;scrollTo(0,0)},food(v){S.food=v},opt(v){S.opt[S.food]=+v},bags(v){S.bags=+v},top(v){v=+v;S.tops=S.tops.includes(v)?S.tops.filter(x=>x!==v):[...S.tops,v]},
+adj(v){const k=S.food+(S.opt[S.food]||0),b=F[S.food].o[S.opt[S.food]||0][1],n=(S.adj[k]||0)+ +v;if(b+n>=30)S.adj[k]=n},adj0(){delete S.adj[S.food+(S.opt[S.food]||0)]},cook(){cook();scrollTo({top:0,behavior:'smooth'})},
+recipe(v){const r=R[v];if(busy('ramen'))return;start(r.n,alt(r.sec),{food:'ramen',cue:r.cue.map(c=>({l:c[0],m:c[1]})),next:r.next});scrollTo({top:0,behavior:'smooth'})},
+pause(_,t){t.left=left(t);t.state='pause'},resume(_,t){t.end=Date.now()+t.left*1000;t.state='run'},plus(v,t){addT(t,+v)},more(_,t){t.base??=t.total;addT(t,60)},del(_,t){S.timers=S.timers.filter(x=>x!==t);window.speechSynthesis?.cancel()},
+next(_,t){X.del(0,t);if(t.chain)return runStep(t.n,t.chain);start(t.next[0],t.next[1],{food:t.food,sub:1,base:t.base||t.total})},jump(_,t){S.tab=t.grp?'sync':t.ph?'iv':t.food?'cook':'timer';if(t.food)S.food=t.food;scrollTo(0,0)},
+kp(v){S.kp=v==='x'?S.kp.slice(0,-1):(S.kp+v).replace(/^0+/,'').slice(0,6)},kgo(){const s=kps();if(!s)return toast('시간을 먼저 입력하세요');start(S.nm.trim()||say(s),s);S.kp='';S.nm=''},ksave(){const s=kps();if(!s)return toast('시간을 먼저 입력하세요');S.saved.unshift({n:S.nm.trim()||say(s),s});S.kp='';S.nm='';toast('저장했습니다')},quick(v){start(say(+v),+v)},
+sgo(v){const x=S.saved[v];start(x.n,x.s)},sdel(v){S.saved.splice(v,1)},lgo(v){const x=S.log[v];start(x.n,x.s)},
+iv(v){const[k,d]=v.split(','),x=S.iv[k];S.iv[k]=k==='c'?Math.min(20,Math.max(1,x+ +d)):Math.min(7200,Math.max(5,x+d*((d>0?x>=300:x>300)?300:(d>0?x>=60:x>60)?30:5)))},ivp(v){const[w,r,c]=v.split(',').map(Number);S.iv={w,r,c}},
+ivgo(){const v=S.iv,ph=[];for(let i=0;i<v.c;i++){ph.push(['집중',v.w]);if(i<v.c-1)ph.push(['휴식',v.r])}S.timers=S.timers.filter(t=>!t.ph);start('인터벌',v.w,{ph,i:0})},
+swgo(){const w=S.sw;if(w.on){w.acc=swms();w.on=0}else{w.st=Date.now();w.on=1}},lap(){S.sw.laps.push(swms())},swr(){S.sw={on:0,acc:0,st:0,laps:[]}},
+mnew(){S.ed??={n:'',ing:'',st:[{m:'',a:5,b:0}]};editor()},medit(v){S.ed={...structuredClone(S.rec[v]),i:+v};editor()},mgo(v){const c=chain(S.rec[v]);if(!c.length)return toast('시간이 있는 단계를 하나 이상 넣어 주세요');if(busy('my'))return;S.food='my';S.tab='cook';runStep(S.rec[v].n,c);scrollTo(0,0)},
+eadd(){S.ed.st.push({m:'',a:0,b:0});editor();$('#em'+(S.ed.st.length-1)).focus()},erm(v){S.ed.st.splice(v,1);editor()},ecl(){if(S.ed.i!=null||!S.ed.n&&!S.ed.ing&&!S.ed.st.some(x=>x.m))S.ed=null;$('#ed').close()},edel(){if(!S.ed.sure){S.ed.sure=1;return editor()}S.rec.splice(S.ed.i,1);S.ed=null;$('#ed').close()},
+esave(){const{i,sure,...e}=S.ed;e.n=e.n.trim();e.st=e.st.filter(x=>x.m.trim()||x.a*60+ +x.b);if(!e.n)return toast('이름을 적어 주세요');if(!chain(e).length)return toast('시간이 있는 단계를 하나 이상 넣어 주세요');if(i==null)S.rec.unshift(e);else S.rec[i]=e;S.ed=null;$('#ed').close();toast('저장했습니다')},
+srm(v){S.sync.it.splice(v,1)},sadd(v){S.sync.it.push({f:v,k:S.opt[v]||0})},snow(){S.sync.at=''},scan(){S.timers=S.timers.filter(t=>!t.grp)},
+sgo2(){const{a,end,ok}=plan();if(a.length<2)return toast('음식을 두 가지 이상 골라 주세요');if(!ok)return toast('완성 시각을 더 늦게 잡아 주세요');if(a.some(x=>busy(x.f)))return;for(const x of a){const e=end-x.post*1000,later=e-x.s*1000>Date.now()+1500;S.timers=S.timers.filter(t=>t.food!==x.f);start(x.n,x.s,{food:x.f,cue:later?[{st:1,m:x.n+' 넣을 시간이에요'},...x.cue]:x.cue,next:x.next,end:e,wait:1,grp:1,pst:x.post})}scrollTo(0,0)},
+mic(){if(sr){if(!NA)sr.abort?.();return}listen(0);toast('듣고 있어요: "라면 시작", "1분 더", "알람 꺼", "얼마나 남았어"')},
+alt(v){S.alt=+v?Math.min(5000,Math.max(0,S.alt+ +v)):0;settings()},gps(){toast('고도를 재고 있습니다');navigator.geolocation.getCurrentPosition(p=>{const a=p.coords.altitude;if(a==null)return toast('고도를 읽지 못했습니다. 하늘이 보이는 곳에서 다시 해 보세요');S.alt=Math.max(0,Math.round(a/10)*10);save();draw();if($('#set').open)settings();toast('고도 '+S.alt+'m로 맞췄습니다')},()=>toast('위치 권한이 필요합니다'),{enableHighAccuracy:true,timeout:20000})},
+settings(){settings()},close(){$('#set').close()},snd(v){S.set.snd=v;SND[v][1]();settings()},test(){SND[S.set.snd][1]();buzz([500,200,500]);speak('계란, 시간이 다 됐어요')},install(){ip?.prompt();$('#inst').hidden=true}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;unlock();const t=S.timers.find(t=>t.id===b.dataset.id);if(b.dataset.id&&!t)return;X[b.dataset.a](b.dataset.v,t);alive();draw();ringing();
+ const f=b.isConnected?null:document.querySelector(`main [data-a="${b.dataset.a}"]${b.dataset.v!=null?`[data-v="${b.dataset.v}"]`:''}`);f?.focus({preventScroll:true})});
+document.addEventListener('input',e=>{if(e.target.id==='nm')S.nm=e.target.value;const i=e.target.id,m=i.match(/^e([mab])(\d+)$/);if(S.ed){if(i==='en')S.ed.n=e.target.value;if(i==='eg')S.ed.ing=e.target.value;if(m)S.ed.st[m[2]][m[1]]=m[1]==='m'?e.target.value:Math.max(0,Math.floor(+e.target.value||0))}if(e.target.id==='s-vol')S.set.vol=+e.target.value;save()});
+document.addEventListener('change',async e=>{if(e.target.dataset.k!=null){S.sync.it[e.target.dataset.k].k=+e.target.value;return draw()}if(e.target.id==='sat'){S.sync.at=e.target.value;return draw()}const k=e.target.dataset.s;if(!k)return;S.set[k]=e.target.checked;if(k==='mic'&&S.set.mic&&!S.timers.length)toast('타이머를 시작하면 듣기 시작합니다');if(k==='noti'&&S.set.noti){const p=await window.Notification?.requestPermission();if(p!=='granted'){S.set.noti=e.target.checked=false;toast('휴대폰 설정에서 알림을 허용해 주세요')}}alive();save()});
+$('#ed').addEventListener('cancel',()=>{if(S.ed?.i!=null)S.ed=null;save()});$('#ring').addEventListener('cancel',e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();alive()}});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(F[h]){S.food=h;S.tab='cook';draw()}});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('#inst').hidden=false});
+const PWA=!!document.querySelector('link[rel=manifest]');$('#mic').hidden=!SR;if(NA)unlock();if(PWA&&!NA&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+draw();tick();setInterval(tick,250);setInterval(()=>{if(S.tab==='sw'&&S.sw.on)live()},40);
+}</script>
+</body>
+</html>

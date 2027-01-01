@@ -1,0 +1,35 @@
+name: APK 만들기
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'index.html', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: 서명 키 준비
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KP: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/k.jks"; echo "KEYSTORE_PASS=$KP" >> "$GITHUB_ENV"
+          else
+            echo "::warning::서명 키가 등록되지 않아 임시 키로 서명합니다. 다음 버전은 기존 앱을 지우고 설치해야 합니다."
+            keytool -genkeypair -keystore "$RUNNER_TEMP/k.jks" -storepass temporary -alias a -keyalg RSA -keysize 2048 -validity 10000 -dname CN=bogle
+            echo "KEYSTORE_PASS=temporary" >> "$GITHUB_ENV"
+          fi
+          echo "KEYSTORE=$RUNNER_TEMP/k.jks" >> "$GITHUB_ENV"
+      - run: android/build.sh ${{ github.run_number }}
+      - name: 내려받기 링크 갱신
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android >/dev/null 2>&1 || gh release create android --title "보글타이머 안드로이드 앱" --notes "bogle-timer.apk를 받아 설치하세요. 늘 같은 주소에서 최신판을 받습니다."
+          gh release upload android android/build/bogle-timer.apk --clobber
