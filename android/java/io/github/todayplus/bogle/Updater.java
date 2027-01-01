@@ -6,6 +6,7 @@ import android.content.pm.PackageInstaller;
 import android.net.Uri;
 import android.os.*;
 import android.provider.Settings;
+import android.util.Log;
 import android.widget.Toast;
 import java.io.*;
 import java.net.*;
@@ -20,6 +21,7 @@ final class Updater {
   private static final String PAGE = "https://todayplus.github.io/bogle-timer/index.html";
   private static final String REL = "https://github.com/todayplus/bogle-timer/releases/download/android/";
   private static final long GAP = 3 * 3600_000L;
+  private static final String TAG = "BogleUpdate";
   static volatile boolean pageReady;
   private static volatile boolean busy, asked;
   private static final Handler ui = new Handler(Looper.getMainLooper());
@@ -51,7 +53,7 @@ final class Updater {
     new Thread(() -> {
       String msg = "최신 버전입니다";
       boolean fresh = false;
-      try {
+      try { // 화면을 못 받아도 아래 앱 확인은 계속한다
         byte[] b = get(PAGE, 5_000_000);
         String s = new String(b, StandardCharsets.UTF_8);
         if (b.length > 20_000 && s.contains("BogleNative") && s.trim().endsWith("</html>") && !java.util.Arrays.equals(b, current(c))) {
@@ -60,6 +62,8 @@ final class Updater {
           Files.move(t.toPath(), page(c).toPath(), StandardCopyOption.REPLACE_EXISTING);
           pageReady = true; msg = "새 화면을 받았습니다. 앱을 다시 열면 적용됩니다";
         }
+      } catch (Exception e) { Log.w(TAG, "page", e); }
+      try {
         long v = Long.parseLong(new String(get(REL + "version.txt", 100), StandardCharsets.UTF_8).trim());
         if (v > version(c)) {
           if (prefs(c).getLong("apk", 0) != v || !apk(c).exists()) {
@@ -70,9 +74,10 @@ final class Updater {
           fresh = true;
         }
         prefs(c).edit().putLong("at", System.currentTimeMillis()).apply();
-      } catch (Exception e) { msg = "업데이트를 확인하지 못했습니다. 인터넷 연결을 확인해 주세요"; }
+      } catch (Exception e) { Log.w(TAG, "apk", e); msg = "업데이트를 확인하지 못했습니다. 인터넷 연결을 확인해 주세요"; }
       busy = false;
       String m = msg; boolean f = fresh;
+      Log.i(TAG, "checked: now=" + version(c) + " fresh=" + f + " page=" + pageReady);
       ui.post(() -> {
         if (f) { if (manual) asked = false; offer(a); }
         else if (manual) Toast.makeText(c, m, Toast.LENGTH_LONG).show();
@@ -114,6 +119,7 @@ final class Updater {
   static void background(Context c) { if (ready(c) && idle(c) && silent(c)) install(c); }
 
   private static void offer(Activity a) {
+    Log.i(TAG, "offer: ready=" + ready(a) + " silent=" + silent(a) + " idle=" + idle(a) + " visible=" + MainActivity.visible);
     if (!ready(a) || silent(a) || asked || a.isFinishing() || !MainActivity.visible || !idle(a)) return;
     asked = true;
     new AlertDialog.Builder(a).setTitle("보글타이머 새 버전").setMessage("새 버전이 준비됐습니다. 저장한 레시피와 설정은 그대로 남습니다.")
@@ -142,7 +148,7 @@ final class Updater {
           Intent n = new Intent(c, InstallReceiver.class);
           s.commit(PendingIntent.getBroadcast(c, 950, n, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0)).getIntentSender());
         }
-      } catch (Exception e) { ui.post(() -> Toast.makeText(c, "업데이트를 설치하지 못했습니다", Toast.LENGTH_LONG).show()); }
+      } catch (Exception e) { Log.w(TAG, "install", e); ui.post(() -> Toast.makeText(c, "업데이트를 설치하지 못했습니다", Toast.LENGTH_LONG).show()); }
       busy = false;
     }).start();
   }
@@ -151,6 +157,7 @@ final class Updater {
     @SuppressWarnings("deprecation")
     @Override public void onReceive(Context c, Intent i) {
       int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+      Log.i(TAG, "install status " + s + " " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
       if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) {
         if (!MainActivity.visible) { prefs(c).edit().putBoolean("needUser", true).apply(); return; }
         Intent n = i.getParcelableExtra(Intent.EXTRA_INTENT);

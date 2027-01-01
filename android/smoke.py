@@ -14,7 +14,7 @@ def adb(*a, **k): return sh(ADB, *a, **k)
 def shot(n):
     with open(f'shots/{n}.png', 'wb') as f: subprocess.run([ADB, 'exec-out', 'screencap', '-p'], stdout=f, timeout=60)
 def fail(m):
-    shot('fail'); print('실패:', m); print(adb('logcat', '-d', '-t', '400')[-9000:]); sys.exit(1)
+    shot('fail'); print('실패:', m); print(adb('logcat', '-d', '-s', 'BogleUpdate:V', 'AndroidRuntime:E', 'PackageInstallerSession:V')[-6000:]); sys.exit(1)
 def dump():
     adb('shell', 'uiautomator', 'dump', '/sdcard/u.xml'); return adb('shell', 'cat', '/sdcard/u.xml')
 def tap(pattern, tries=20):
