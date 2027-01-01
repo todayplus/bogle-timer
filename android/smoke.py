@@ -3,6 +3,7 @@
 import os, re, subprocess, sys, time
 SDK = os.environ['ANDROID_HOME']; PKG = 'io.github.todayplus.bogle'; IMG = 'system-images;android-34;google_apis;x86_64'
 apk = sys.argv[1]; want = int(sys.argv[3]) if '--update' in sys.argv else 0
+os.environ['ANDROID_AVD_HOME'] = os.path.expanduser('~/avd'); os.makedirs(os.environ['ANDROID_AVD_HOME'], exist_ok=True)
 ADB = SDK + '/platform-tools/adb'; os.makedirs('shots', exist_ok=True)
 
 def sh(*a, check=False, t=120):
@@ -33,8 +34,9 @@ if 'emulator-' not in adb('devices'):
     tools = SDK + '/cmdline-tools/latest/bin/'
     subprocess.run(f'yes | {tools}sdkmanager "{IMG}" emulator platform-tools > /dev/null', shell=True, check=True)
     subprocess.run(f'echo no | {tools}avdmanager create avd -n t -k "{IMG}" -d pixel_6 --force', shell=True, check=True)
-    subprocess.Popen([SDK + '/emulator/emulator', '-avd', 't', '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot', '-gpu', 'swiftshader_indirect', '-memory', '4096'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    adb('wait-for-device', t=300)
+    subprocess.Popen([SDK + '/emulator/emulator', '-avd', 't', '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot', '-gpu', 'swiftshader_indirect', '-memory', '4096'], stdout=open('emu.log', 'w'), stderr=subprocess.STDOUT, start_new_session=True)
+    try: adb('wait-for-device', t=180)
+    except subprocess.TimeoutExpired: sys.exit('가상 폰이 시작하지 않음\n' + open('emu.log').read()[-4000:])
     for _ in range(150):
         if adb('shell', 'getprop', 'sys.boot_completed').strip() == '1': break
         time.sleep(2)

@@ -2,3 +2,4 @@ android/build/
 *.jks
 shots/
 __pycache__/
+emu.log
