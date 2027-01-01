@@ -3,8 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 V=${1:-1}; SDK=${ANDROID_HOME:?ANDROID_HOME 필요}
-BT=$(ls -d "$SDK"/build-tools/* | grep -v -- - | sort -V | tail -1)
-JAR=$(ls -d "$SDK"/platforms/android-3[4-9]/android.jar | sort -V | head -1)
+BT=$SDK/build-tools/$(ls "$SDK/build-tools" | grep -E '^[0-9.]+$' | sort -V | tail -1)
+JAR=$SDK/platforms/$(ls "$SDK/platforms" | grep -E '^android-(3[4-9]|[4-9][0-9])(\.[0-9]+)?$' | sort -V | head -1)/android.jar
+echo "도구: $BT"; echo "플랫폼: $JAR"
 rm -rf build; mkdir -p build/{assets,gen,classes,dex}
 cp ../index.html ../manifest.webmanifest ../icon-192.png ../icon-512.png build/assets/
 "$BT/aapt2" compile --dir res -o build/res.zip
