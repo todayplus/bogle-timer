@@ -1,5 +1,5 @@
 // 파일을 고쳐 올릴 때 V 숫자를 올리면 확실하게 갱신됩니다
-const V='bogle-v2',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+const V='bogle-v3',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('bogle-')&&x!==V).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET')return;const u=new URL(q.url),font=/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);

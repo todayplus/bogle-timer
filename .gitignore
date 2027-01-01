@@ -1,2 +1,4 @@
 android/build/
 *.jks
+shots/
+__pycache__/

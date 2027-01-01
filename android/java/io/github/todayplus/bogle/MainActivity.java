@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
     Alarms.channels(this);
+    Updater.prepare(this);
     lock(getIntent());
     web = new WebView(this);
     web.setBackgroundColor(getColor(R.color.gold));
@@ -45,7 +46,11 @@ public class MainActivity extends Activity {
         if (!HOST.equals(u.getHost())) return null;
         String p = u.getPath() == null || u.getPath().equals("/") ? "index.html" : u.getPath().substring(1);
         String t = p.endsWith(".html") ? "text/html" : p.endsWith(".png") ? "image/png" : p.endsWith(".webmanifest") ? "application/manifest+json" : "application/octet-stream";
-        try { return new WebResourceResponse(t, "utf-8", getAssets().open(p)); }
+        try {
+          File f = Updater.page(MainActivity.this);
+          if (p.equals("index.html") && f.exists()) return new WebResourceResponse(t, "utf-8", new FileInputStream(f));
+          return new WebResourceResponse(t, "utf-8", getAssets().open(p));
+        }
         catch (IOException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<>(), new ByteArrayInputStream(new byte[0])); }
       }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -78,6 +83,8 @@ public class MainActivity extends Activity {
     super.onStart();
     visible = true;
     getSystemService(NotificationManager.class).cancelAll();
+    if (Updater.pageReady && Updater.idle(this)) { Updater.pageReady = false; web.reload(); }
+    Updater.check(this, false);
   }
 
   @Override protected void onStop() {
@@ -86,6 +93,7 @@ public class MainActivity extends Activity {
     stopListening();
     lock(null);
     Alarms.ongoing(this);
+    Updater.background(this);
   }
 
   @Override protected void onDestroy() {
@@ -149,6 +157,8 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void speak(String x, int vol) {
       runOnUiThread(() -> { if (!ttsReady) return; Bundle b = new Bundle(); b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, vol / 100f); tts.speak(x, TextToSpeech.QUEUE_ADD, b, "b"); });
     }
+    @JavascriptInterface public String version() { return "2." + Updater.version(MainActivity.this); }
+    @JavascriptInterface public void update() { runOnUiThread(() -> Updater.check(MainActivity.this, true)); }
     @JavascriptInterface public void listen() {
       runOnUiThread(() -> { if (has(Manifest.permission.RECORD_AUDIO)) startListening(); else requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 3); });
     }

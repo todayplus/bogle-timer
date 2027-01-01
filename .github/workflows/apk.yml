@@ -2,7 +2,7 @@ name: APK 만들기
 on:
   push:
     branches: [main]
-    paths: ['android/**', 'index.html', '.github/workflows/apk.yml']
+    paths: ['android/**', '.github/workflows/apk.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -27,9 +27,25 @@ jobs:
           fi
           echo "KEYSTORE=$RUNNER_TEMP/k.jks" >> "$GITHUB_ENV"
       - run: android/build.sh ${{ github.run_number }}
+      - name: 가상 폰에서 시험
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          python3 android/smoke.py android/build/bogle-timer.apk
       - name: 내려받기 링크 갱신
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view android >/dev/null 2>&1 || gh release create android --title "보글타이머 안드로이드 앱" --notes "bogle-timer.apk를 받아 설치하세요. 늘 같은 주소에서 최신판을 받습니다."
           gh release upload android android/build/bogle-timer.apk --clobber
+          echo ${{ github.run_number }} > version.txt
+          gh release upload android version.txt --clobber
+      - name: 자동 업데이트 시험
+        continue-on-error: true
+        run: |
+          android/build.sh 1
+          python3 android/smoke.py android/build/bogle-timer.apk --update ${{ github.run_number }}
+      - name: 시험 화면 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: screens, path: shots, if-no-files-found: ignore }
