@@ -43,8 +43,10 @@ jobs:
       - name: 자동 업데이트 시험
         continue-on-error: true
         run: |
-          android/build.sh 1
+          cp index.html /tmp/i.html; sed -i 's#</body>#<!-- old --></body>#' index.html
+          android/build.sh 1; cp /tmp/i.html index.html
           python3 android/smoke.py android/build/bogle-timer.apk --update ${{ github.run_number }}
+          python3 android/smoke.py android/build/bogle-timer.apk --silent ${{ github.run_number }}
       - name: 시험 화면 보관
         if: always()
         uses: actions/upload-artifact@v4

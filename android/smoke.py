@@ -2,7 +2,7 @@
 """가상 폰에 APK를 설치해 실행, 화면 꺼짐 알람, 자동 업데이트를 시험한다."""
 import os, re, subprocess, sys, time
 SDK = os.environ['ANDROID_HOME']; PKG = 'io.github.todayplus.bogle'; IMG = 'system-images;android-34;google_apis;x86_64'
-apk = sys.argv[1]; want = int(sys.argv[3]) if '--update' in sys.argv else 0
+apk = sys.argv[1]; want = int(sys.argv[3]) if len(sys.argv) > 3 else 0; silent = '--silent' in sys.argv
 os.environ['ANDROID_AVD_HOME'] = os.path.expanduser('~/avd'); os.makedirs(os.environ['ANDROID_AVD_HOME'], exist_ok=True)
 ADB = SDK + '/platform-tools/adb'; os.makedirs('shots', exist_ok=True)
 
@@ -42,12 +42,22 @@ if 'emulator-' not in adb('devices'):
         time.sleep(2)
     else: sys.exit('가상 폰이 켜지지 않음')
     time.sleep(15); adb('shell', 'settings', 'put', 'global', 'window_animation_scale', '0')
-adb('uninstall', PKG); print(adb('install', apk, check=True, t=300).strip()); adb('logcat', '-c')
+adb('uninstall', PKG); print(adb('install', *(['-i', PKG] if silent else []), apk, check=True, t=300).strip()); adb('logcat', '-c')
 adb('shell', 'pm', 'grant', PKG, 'android.permission.POST_NOTIFICATIONS')
 if want: adb('shell', 'appops', 'set', PKG, 'REQUEST_INSTALL_PACKAGES', 'allow')
 adb('shell', 'am', 'start', '-W', '-n', PKG + '/.MainActivity'); time.sleep(12); shot('update-start' if want else 'start')
 if 'FATAL EXCEPTION' in adb('logcat', '-d') or not adb('shell', 'pidof', PKG).strip(): fail('앱이 시작하다 멈춤')
 
+def ulog(): return '\n'.join(l for l in adb('logcat', '-d', '-s', 'BogleUpdate:V').splitlines() if 'BogleUpdate' in l)
+if want and silent:
+    for _ in range(30):
+        if 'fresh=true' in ulog(): break
+        time.sleep(2)
+    print('화면 자동 갱신', '성공' if 'page=true' in ulog() else '안 됨'); adb('shell', 'input', 'keyevent', 'HOME')
+    for _ in range(20):
+        time.sleep(3)
+        if version() >= want: print('확인창 없는 업데이트 성공', version()); print(ulog()); sys.exit()
+    fail(f'조용한 업데이트 안 됨: {version()}')
 if want:
     print('설치된 버전', version()); tap('업데이트', 40); time.sleep(5); shot('update-confirm')
     for _ in range(8):
